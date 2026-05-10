@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Red Bull – Ad Watching Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red: #e8001d;
+    --dark-red: #9b0012;
+    --gold: #ffd700;
+    --dark: #0a0a0a;
+    --darker: #060606;
+    --card: #111111;
+    --border: #2a2a2a;
+    --text: #f0f0f0;
+    --muted: #888;
+    --success: #00e676;
+    --warning: #ffab00;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background: var(--darker); color: var(--text); font-family: 'Rajdhani', sans-serif; min-height:100vh; overflow-x:hidden; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width:6px; }
+  ::-webkit-scrollbar-track { background:#111; }
+  ::-webkit-scrollbar-thumb { background:var(--red); border-radius:3px; }
+
+  /* ── SCREENS ── */
+  .screen { display:none; min-height:100vh; }
+  .screen.active { display:flex; flex-direction:column; }
+
+  /* ══════════════════════════════════
+     HERO / LANDING BG
+  ══════════════════════════════════ */
+  .hero-bg {
+    position:fixed; inset:0; z-index:-1;
+    background: radial-gradient(ellipse at 20% 50%, #2a0008 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 20%, #1a0005 0%, transparent 50%),
+                var(--darker);
+  }
+  .hero-bg::after {
+    content:''; position:absolute; inset:0;
+    background-image: repeating-linear-gradient(0deg,transparent,transparent 40px,rgba(232,0,29,.03) 40px,rgba(232,0,29,.03) 41px),
+                      repeating-linear-gradient(90deg,transparent,transparent 40px,rgba(232,0,29,.03) 40px,rgba(232,0,29,.03) 41px);
+  }
+
+  /* ══════════════════════════════════
+     AUTH SCREENS
+  ══════════════════════════════════ */
+  .auth-wrap {
+    flex:1; display:flex; align-items:center; justify-content:center; padding:20px;
+    animation: fadeUp .5s ease;
+  }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:none} }
+
+  .auth-box {
+    background: linear-gradient(145deg, #161616, #0e0e0e);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--red);
+    border-radius:16px; padding:40px 36px; width:100%; max-width:440px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.6), 0 0 0 1px rgba(232,0,29,.05);
+  }
+  .auth-logo {
+    text-align:center; margin-bottom:32px;
+  }
+  .auth-logo .bull-icon { font-size:48px; display:block; margin-bottom:4px; }
+  .auth-logo h1 {
+    font-family:'Bebas Neue',sans-serif; font-size:42px; letter-spacing:4px;
+    color:var(--red); text-shadow:0 0 30px rgba(232,0,29,.4);
+    line-height:1;
+  }
+  .auth-logo p { color:var(--muted); font-size:13px; letter-spacing:2px; text-transform:uppercase; margin-top:4px; }
+
+  .auth-tabs { display:flex; gap:0; margin-bottom:28px; border-radius:8px; overflow:hidden; border:1px solid var(--border); }
+  .auth-tab {
+    flex:1; padding:11px; text-align:center; cursor:pointer;
+    font-family:'Rajdhani',sans-serif; font-weight:700; font-size:15px; letter-spacing:1px;
+    background:transparent; border:none; color:var(--muted); transition:.3s;
+    text-transform:uppercase;
+  }
+  .auth-tab.active { background:var(--red); color:#fff; }
+
+  .form-group { margin-bottom:18px; }
+  .form-group label { display:block; font-size:12px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin-bottom:7px; }
+  .form-group input {
+    width:100%; background:#0d0d0d; border:1px solid var(--border); border-radius:8px;
+    padding:12px 16px; color:var(--text); font-family:'Rajdhani',sans-serif; font-size:15px;
+    transition:.3s; outline:none;
+  }
+  .form-group input:focus { border-color:var(--red); box-shadow:0 0 0 2px rgba(232,0,29,.15); }
+  .form-group input::placeholder { color:#444; }
+
+  .btn-primary {
+    width:100%; padding:14px; background:var(--red); border:none; border-radius:8px;
+    color:#fff; font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:3px;
+    cursor:pointer; transition:.3s; position:relative; overflow:hidden;
+  }
+  .btn-primary:hover { background:var(--dark-red); transform:translateY(-1px); box-shadow:0 8px 25px rgba(232,0,29,.35); }
+  .btn-primary:active { transform:translateY(0); }
+  .btn-primary::after {
+    content:''; position:absolute; inset:0;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent);
+    transform:translateX(-100%); transition:.6s;
+  }
+  .btn-primary:hover::after { transform:translateX(100%); }
+
+  .err-msg { color:#ff4444; font-size:13px; margin-top:8px; display:none; text-align:center; }
+  .suc-msg { color:var(--success); font-size:13px; margin-top:8px; display:none; text-align:center; }
+
+  /* ══════════════════════════════════
+     PACKAGES SCREEN
+  ══════════════════════════════════ */
+  .top-bar {
+    background:linear-gradient(90deg,#0e0e0e,#141414);
+    border-bottom:1px solid var(--border);
+    padding:12px 16px; display:flex; align-items:center; justify-content:space-between;
+    position:sticky; top:0; z-index:100; gap:8px;
+  }
+  .top-bar .logo-sm { font-family:'Bebas Neue'; font-size:22px; color:var(--red); letter-spacing:3px; white-space:nowrap; }
+  .top-bar .user-info { font-size:12px; color:var(--muted); flex:1; text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .top-bar .user-info span { color:var(--text); font-weight:600; }
+  .logout-btn {
+    background:transparent; border:1px solid var(--border); border-radius:6px;
+    padding:6px 14px; color:var(--muted); font-family:'Rajdhani'; font-size:13px; cursor:pointer;
+    transition:.3s;
+  }
+  .logout-btn:hover { border-color:var(--red); color:var(--red); }
+
+  .pkg-header { text-align:center; padding:40px 20px 20px; }
+  .pkg-header h2 { font-family:'Bebas Neue'; font-size:48px; color:var(--red); letter-spacing:4px; }
+  .pkg-header p { color:var(--muted); font-size:14px; letter-spacing:1px; margin-top:4px; }
+
+  .pkg-grid { display:grid; grid-template-columns:1fr; gap:20px; padding:20px; max-width:500px; margin:0 auto; }
+
+  .pkg-card {
+    background: linear-gradient(145deg, #141414, #0e0e0e);
+    border:1px solid var(--border); border-radius:16px; padding:28px 24px;
+    cursor:pointer; transition:.3s; position:relative; overflow:hidden;
+  }
+  .pkg-card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:3px;
+  }
+  .pkg-card.basic::before { background:linear-gradient(90deg,#4a9eff,#2563eb); }
+  .pkg-card.standard::before { background:linear-gradient(90deg,#f59e0b,#d97706); }
+  .pkg-card.premium::before { background:linear-gradient(90deg,#e8001d,#9b0012); }
+  .pkg-card:hover { transform:translateY(-4px); border-color:#333; box-shadow:0 20px 50px rgba(0,0,0,.5); }
+
+  .pkg-badge {
+    display:inline-block; padding:4px 12px; border-radius:20px;
+    font-size:11px; letter-spacing:2px; text-transform:uppercase; font-weight:700; margin-bottom:16px;
+  }
+  .pkg-card.basic .pkg-badge { background:rgba(74,158,255,.15); color:#4a9eff; border:1px solid rgba(74,158,255,.3); }
+  .pkg-card.standard .pkg-badge { background:rgba(245,158,11,.15); color:#f59e0b; border:1px solid rgba(245,158,11,.3); }
+  .pkg-card.premium .pkg-badge { background:rgba(232,0,29,.15); color:var(--red); border:1px solid rgba(232,0,29,.3); }
+
+  .pkg-name { font-family:'Bebas Neue'; font-size:30px; letter-spacing:2px; margin-bottom:4px; }
+  .pkg-fee { font-size:13px; color:var(--muted); margin-bottom:20px; }
+  .pkg-fee strong { font-size:28px; color:var(--gold); font-family:'Orbitron'; font-weight:700; }
+
+  .pkg-stats { border-top:1px solid var(--border); padding-top:18px; display:grid; gap:10px; }
+  .pkg-stat { display:flex; justify-content:space-between; align-items:center; }
+  .pkg-stat .lbl { font-size:12px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; }
+  .pkg-stat .val { font-weight:700; font-size:16px; }
+  .pkg-stat .val.earning { color:var(--success); }
+
+  .pkg-select-btn {
+    width:100%; margin-top:20px; padding:13px; border-radius:8px; border:none;
+    font-family:'Bebas Neue'; font-size:18px; letter-spacing:2px; cursor:pointer; transition:.3s;
+  }
+  .pkg-card.basic .pkg-select-btn { background:linear-gradient(135deg,#2563eb,#1d4ed8); color:#fff; }
+  .pkg-card.standard .pkg-select-btn { background:linear-gradient(135deg,#d97706,#b45309); color:#fff; }
+  .pkg-card.premium .pkg-select-btn { background:linear-gradient(135deg,var(--red),var(--dark-red)); color:#fff; }
+  .pkg-select-btn:hover { opacity:.9; transform:translateY(-1px); box-shadow:0 6px 20px rgba(0,0,0,.4); }
+
+  /* ══════════════════════════════════
+     PAYMENT SCREEN
+  ══════════════════════════════════ */
+  .payment-wrap { flex:1; padding:20px; max-width:500px; margin:0 auto; width:100%; }
+  .back-btn {
+    display:inline-flex; align-items:center; gap:6px;
+    background:transparent; border:1px solid var(--border); border-radius:6px;
+    padding:8px 16px; color:var(--muted); font-family:'Rajdhani'; cursor:pointer;
+    margin-bottom:24px; transition:.3s;
+  }
+  .back-btn:hover { border-color:var(--red); color:var(--red); }
+
+  .pay-card {
+    background:linear-gradient(145deg,#161616,#0e0e0e);
+    border:1px solid var(--border); border-radius:16px; padding:30px 28px;
+  }
+  .pay-card h2 { font-family:'Bebas Neue'; font-size:32px; color:var(--red); letter-spacing:2px; margin-bottom:6px; }
+  .pay-card .pkg-selected { color:var(--gold); font-size:14px; margin-bottom:24px; }
+
+  .easypaisa-box {
+    background:#0d0d0d; border:1px solid #1e4620; border-radius:12px; padding:20px 22px; margin-bottom:20px;
+  }
+  .easypaisa-box h3 { color:#00c853; font-size:13px; letter-spacing:2px; text-transform:uppercase; margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+  .ep-detail { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .ep-detail:last-child { margin-bottom:0; }
+  .ep-detail .ep-lbl { font-size:12px; color:var(--muted); letter-spacing:1px; }
+  .ep-detail .ep-val { font-weight:700; font-size:16px; color:var(--text); }
+  .ep-amount { font-size:26px !important; color:var(--gold) !important; }
+
+  .copy-btn {
+    background:rgba(0,200,83,.1); border:1px solid rgba(0,200,83,.3); border-radius:5px;
+    padding:3px 10px; font-size:11px; color:#00c853; cursor:pointer; transition:.3s;
+  }
+  .copy-btn:hover { background:rgba(0,200,83,.2); }
+
+  .pay-steps { margin:20px 0; }
+  .pay-step { display:flex; gap:14px; margin-bottom:14px; align-items:flex-start; }
+  .pay-step .step-num {
+    width:26px; height:26px; min-width:26px; border-radius:50%; background:var(--red);
+    display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700;
+  }
+  .pay-step .step-txt { font-size:14px; line-height:1.5; color:var(--text); padding-top:3px; }
+  .pay-step .step-txt a { color:var(--gold); text-decoration:none; }
+  .pay-step .step-txt a:hover { text-decoration:underline; }
+
+  .wa-btn {
+    width:100%; padding:14px; background:linear-gradient(135deg,#25d366,#128c7e);
+    border:none; border-radius:8px; color:#fff;
+    font-family:'Bebas Neue'; font-size:20px; letter-spacing:2px; cursor:pointer; transition:.3s;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .wa-btn:hover { transform:translateY(-1px); box-shadow:0 8px 25px rgba(37,211,102,.3); }
+
+  .divider { text-align:center; color:var(--muted); font-size:12px; margin:18px 0; position:relative; }
+  .divider::before,.divider::after { content:''; position:absolute; top:50%; width:40%; height:1px; background:var(--border); }
+  .divider::before { left:0; }
+  .divider::after { right:0; }
+
+  .admin-code-box { margin-top:18px; }
+  .admin-code-box label { display:block; font-size:12px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin-bottom:8px; }
+  .admin-code-row { display:flex; flex-direction:column; gap:10px; }
+  .admin-code-row input {
+    width:100%; background:#0d0d0d; border:1px solid var(--border); border-radius:8px;
+    padding:12px 16px; color:var(--text); font-family:'Rajdhani'; font-size:15px; outline:none; transition:.3s;
+    text-transform:uppercase; letter-spacing:2px;
+  }
+  .admin-code-row input:focus { border-color:var(--red); box-shadow:0 0 0 2px rgba(232,0,29,.15); }
+  .admin-code-row button {
+    width:100%; padding:13px; background:var(--red); border:none; border-radius:8px;
+    color:#fff; font-family:'Bebas Neue'; font-size:18px; letter-spacing:2px; cursor:pointer; transition:.3s;
+  }
+  .admin-code-row button:hover { background:var(--dark-red); }
+
+  /* ══════════════════════════════════
+     DASHBOARD
+  ══════════════════════════════════ */
+  .dashboard-body { flex:1; padding:20px; }
+  .dash-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; margin-bottom:24px; }
+  .dash-stat {
+    background:linear-gradient(145deg,#141414,#0e0e0e);
+    border:1px solid var(--border); border-radius:12px; padding:18px 16px; text-align:center;
+  }
+  .dash-stat .ds-lbl { font-size:11px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin-bottom:8px; }
+  .dash-stat .ds-val { font-family:'Orbitron'; font-size:22px; font-weight:700; }
+  .dash-stat.earning .ds-val { color:var(--success); }
+  .dash-stat.bonus .ds-val { color:var(--gold); }
+  .dash-stat.pkg .ds-val { color:var(--red); font-size:16px; }
+  .dash-stat.ads .ds-val { color:#4a9eff; }
+
+  .section-title { font-family:'Bebas Neue'; font-size:24px; letter-spacing:2px; color:var(--text); margin-bottom:14px; }
+  .section-title span { color:var(--red); }
+
+  /* VIDEO PLAYER */
+  .video-section { background:linear-gradient(145deg,#141414,#0e0e0e); border:1px solid var(--border); border-radius:16px; padding:22px; margin-bottom:20px; }
+  .video-container { position:relative; width:100%; padding-bottom:56.25%; background:#000; border-radius:10px; overflow:hidden; margin-bottom:14px; }
+  .video-container iframe { position:absolute; inset:0; width:100%; height:100%; border:none; }
+  .video-overlay {
+    position:absolute; inset:0; background:rgba(0,0,0,.85);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    cursor:pointer; transition:.3s; z-index:5;
+  }
+  .video-overlay.hidden { display:none; }
+  .play-icon { font-size:52px; margin-bottom:12px; }
+  .video-overlay p { color:var(--muted); font-size:14px; }
+
+  .timer-bar { background:#0d0d0d; border-radius:8px; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; }
+  .timer-progress { flex:1; background:#1a1a1a; border-radius:4px; height:8px; margin:0 14px; overflow:hidden; }
+  .timer-fill { height:100%; background:linear-gradient(90deg,var(--red),#ff4d6d); border-radius:4px; transition:width .5s linear; width:0%; }
+  .timer-count { font-family:'Orbitron'; font-size:18px; color:var(--gold); min-width:40px; text-align:right; }
+  .timer-lbl { font-size:12px; color:var(--muted); letter-spacing:1px; }
+
+  .ad-progress { display:flex; justify-content:space-between; align-items:center; margin-top:10px; }
+  .ad-dots { display:flex; gap:6px; }
+  .ad-dot { width:8px; height:8px; border-radius:50%; background:var(--border); transition:.3s; }
+  .ad-dot.done { background:var(--success); }
+  .ad-dot.active { background:var(--red); animation:pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.3)} }
+
+  .earn-toast {
+    position:fixed; top:80px; right:20px; background:linear-gradient(135deg,#00e676,#00c853);
+    color:#000; padding:12px 20px; border-radius:10px; font-weight:700; font-size:16px;
+    transform:translateX(200%); transition:.4s; z-index:999; box-shadow:0 8px 30px rgba(0,230,118,.3);
+  }
+  .earn-toast.show { transform:none; }
+
+  /* BONUS SECTION */
+  .bonus-section { background:linear-gradient(145deg,#141414,#0e0e0e); border:1px solid var(--border); border-radius:16px; padding:22px; margin-bottom:20px; }
+  .bonus-input-row { display:flex; flex-direction:column; gap:10px; margin-top:14px; }
+  .bonus-input-row input {
+    width:100%; background:#0d0d0d; border:1px solid var(--border); border-radius:8px;
+    padding:12px 16px; color:var(--text); font-family:'Rajdhani'; font-size:15px; outline:none; transition:.3s;
+    text-transform:uppercase; letter-spacing:2px;
+  }
+  .bonus-input-row input:focus { border-color:var(--gold); box-shadow:0 0 0 2px rgba(255,215,0,.1); }
+  .bonus-input-row button {
+    width:100%; padding:13px; background:linear-gradient(135deg,var(--gold),#e6b800);
+    border:none; border-radius:8px; color:#000; font-family:'Bebas Neue'; font-size:18px; letter-spacing:2px; cursor:pointer; transition:.3s;
+  }
+  .bonus-input-row button:hover { transform:translateY(-1px); box-shadow:0 6px 20px rgba(255,215,0,.3); }
+
+  /* WITHDRAW */
+  .withdraw-section { background:linear-gradient(145deg,#141414,#0e0e0e); border:1px solid var(--border); border-radius:16px; padding:22px; margin-bottom:20px; }
+  .locked-overlay {
+    text-align:center; padding:20px;
+  }
+  .lock-icon { font-size:44px; margin-bottom:12px; }
+  .locked-overlay h3 { font-family:'Bebas Neue'; font-size:26px; color:var(--red); letter-spacing:2px; }
+  .locked-overlay p { color:var(--muted); font-size:14px; margin:8px 0 18px; line-height:1.6; }
+
+  .ep-pay-box { background:#0d0d0d; border:1px solid #1e4620; border-radius:10px; padding:16px 18px; margin-bottom:16px; }
+  .ep-pay-box h4 { color:#00c853; font-size:12px; letter-spacing:2px; text-transform:uppercase; margin-bottom:10px; }
+
+  .withdraw-code-row { display:flex; flex-direction:column; gap:10px; margin-top:14px; }
+  .withdraw-code-row input {
+    width:100%; background:#0d0d0d; border:1px solid var(--border); border-radius:8px;
+    padding:12px 16px; color:var(--text); font-family:'Rajdhani'; font-size:15px; outline:none; transition:.3s;
+    text-transform:uppercase; letter-spacing:2px;
+  }
+  .withdraw-code-row input:focus { border-color:var(--success); box-shadow:0 0 0 2px rgba(0,230,118,.1); }
+  .withdraw-code-row button {
+    width:100%; padding:13px; background:linear-gradient(135deg,var(--success),#00c853);
+    border:none; border-radius:8px; color:#000; font-family:'Bebas Neue'; font-size:18px; letter-spacing:2px; cursor:pointer; transition:.3s;
+  }
+
+  .withdraw-form { display:none; }
+  .withdraw-form.active { display:block; }
+  .wd-select {
+    width:100%; background:#0d0d0d; border:1px solid var(--border); border-radius:8px;
+    padding:12px 16px; color:var(--text); font-family:'Rajdhani'; font-size:15px; outline:none; margin-bottom:14px; transition:.3s;
+  }
+  .wd-select:focus { border-color:var(--success); }
+  .wd-btn {
+    width:100%; padding:14px; background:linear-gradient(135deg,var(--success),#00c853);
+    border:none; border-radius:8px; color:#000; font-family:'Bebas Neue'; font-size:20px; letter-spacing:2px; cursor:pointer; transition:.3s;
+  }
+  .wd-btn:hover { transform:translateY(-1px); box-shadow:0 8px 25px rgba(0,230,118,.3); }
+
+  .pending-box { background:linear-gradient(135deg,rgba(255,171,0,.1),transparent); border:1px solid rgba(255,171,0,.2); border-radius:10px; padding:16px; text-align:center; }
+  .pending-box h4 { color:var(--warning); font-family:'Bebas Neue'; font-size:22px; letter-spacing:2px; }
+  .pending-box p { color:var(--muted); font-size:13px; margin-top:4px; }
+
+  /* MODAL */
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.8); z-index:500; display:none; align-items:center; justify-content:center; padding:20px; }
+  .modal-overlay.active { display:flex; }
+  .modal-box { background:#141414; border:1px solid var(--border); border-top:2px solid var(--success); border-radius:16px; padding:30px; max-width:400px; width:100%; text-align:center; animation:fadeUp .3s ease; }
+  .modal-box h3 { font-family:'Bebas Neue'; font-size:30px; color:var(--success); letter-spacing:2px; margin-bottom:12px; }
+  .modal-box p { color:var(--muted); font-size:14px; line-height:1.6; margin-bottom:20px; }
+  .modal-close { padding:11px 30px; background:var(--success); border:none; border-radius:8px; color:#000; font-family:'Bebas Neue'; font-size:16px; letter-spacing:1px; cursor:pointer; }
+
+  /* NOTICE */
+  .notice { background:rgba(232,0,29,.08); border:1px solid rgba(232,0,29,.2); border-radius:10px; padding:14px 16px; margin-bottom:16px; font-size:13px; color:var(--muted); line-height:1.6; }
+  .notice strong { color:var(--red); }
+
+  @media(max-width:480px) {
+    .auth-box { padding:28px 20px; }
+    .pkg-header h2 { font-size:36px; }
+    .dash-grid { grid-template-columns:1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="hero-bg"></div>
+
+<!-- ── EARN TOAST ── -->
+<div class="earn-toast" id="earnToast">+<span id="earnAmt">0</span> Rs Earned!</div>
+
+<!-- ════════════════════════════════
+     SCREEN 1: REGISTER / LOGIN
+════════════════════════════════ -->
+<div class="screen active" id="screenAuth">
+  <div class="auth-wrap">
+    <div class="auth-box">
+      <div class="auth-logo">
+        <span class="bull-icon">🐂</span>
+        <h1>RED BULL</h1>
+        <p>Ad Watching Platform</p>
+      </div>
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabRegister" onclick="switchTab('register')">Register</button>
+        <button class="auth-tab" id="tabLogin" onclick="switchTab('login')">Login</button>
+      </div>
+
+      <!-- Register Form -->
+      <div id="registerForm">
+        <div class="form-group">
+          <label>Gmail Address</label>
+          <input type="email" id="regEmail" placeholder="yourname@gmail.com">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="regPass" placeholder="Create password">
+        </div>
+        <div class="form-group">
+          <label>Confirm Password</label>
+          <input type="password" id="regPassConf" placeholder="Repeat password">
+        </div>
+        <button class="btn-primary" onclick="doRegister()">Create Account</button>
+        <div class="err-msg" id="regErr"></div>
+        <div class="suc-msg" id="regSuc"></div>
+      </div>
+
+      <!-- Login Form -->
+      <div id="loginForm" style="display:none">
+        <div class="form-group">
+          <label>Gmail Address</label>
+          <input type="email" id="logEmail" placeholder="yourname@gmail.com">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="logPass" placeholder="Your password">
+        </div>
+        <button class="btn-primary" onclick="doLogin()">Login</button>
+        <div class="err-msg" id="logErr"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════
+     SCREEN 2: PACKAGES
+════════════════════════════════ -->
+<div class="screen" id="screenPackages">
+  <div class="top-bar">
+    <div class="logo-sm">🐂 RED BULL</div>
+    <div class="user-info">Welcome, <span id="pkgUserName">User</span></div>
+    <button class="logout-btn" onclick="doLogout()">Logout</button>
+  </div>
+
+  <div class="pkg-header">
+    <h2>Choose Your Package</h2>
+    <p>Select a package to start earning by watching ads</p>
+  </div>
+
+  <div class="pkg-grid">
+    <!-- Basic -->
+    <div class="pkg-card basic">
+      <span class="pkg-badge">Basic</span>
+      <div class="pkg-name">Basic Package</div>
+      <div class="pkg-fee">Fee: <strong>500</strong> Rs</div>
+      <div class="pkg-stats">
+        <div class="pkg-stat"><span class="lbl">Total Ads</span><span class="val">10 Ads</span></div>
+        <div class="pkg-stat"><span class="lbl">Per Ad</span><span class="val">150 Rs</span></div>
+        <div class="pkg-stat"><span class="lbl">Daily Earning</span><span class="val earning">1,500 Rs</span></div>
+        <div class="pkg-stat"><span class="lbl">Video Time</span><span class="val">30 sec</span></div>
+      </div>
+      <button class="pkg-select-btn" onclick="selectPackage('basic',500,10,150,30)">Select Package →</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ════════════════════════════════
+     SCREEN 3: PAYMENT
+════════════════════════════════ -->
+<div class="screen" id="screenPayment">
+  <div class="top-bar">
+    <div class="logo-sm">🐂 RED BULL</div>
+    <button class="logout-btn" onclick="doLogout()">Logout</button>
+  </div>
+  <div style="padding:20px; max-width:500px; margin:0 auto; width:100%;">
+    <button class="back-btn" onclick="showScreen('screenPackages')">← Back to Packages</button>
+
+    <div class="pay-card">
+      <h2>Payment Details</h2>
+      <div class="pkg-selected" id="payPkgInfo">Selected: Basic Package — Fee: 500 Rs</div>
+
+      <div class="easypaisa-box">
+        <h3>💚 EasyPaisa Account</h3>
+        <div class="ep-detail">
+          <span class="ep-lbl">Account Number</span>
+          <span class="ep-val">0327 9554983 <button class="copy-btn" onclick="copyText('0327 9554983')">Copy</button></span>
+        </div>
+        <div class="ep-detail">
+          <span class="ep-lbl">Account Name</span>
+          <span class="ep-val">Muhammed Daud Tariq</span>
+        </div>
+        <div class="ep-detail">
+          <span class="ep-lbl">Amount to Pay</span>
+          <span class="ep-val ep-amount" id="payAmount">500 Rs</span>
+        </div>
+      </div>
+
+      <div class="pay-steps">
+        <div class="pay-step">
+          <div class="step-num">1</div>
+          <div class="step-txt">Send the exact package fee to the EasyPaisa number above.</div>
+        </div>
+        <div class="pay-step">
+          <div class="step-num">2</div>
+          <div class="step-txt">Take a screenshot of your payment confirmation.</div>
+        </div>
+        <div class="pay-step">
+          <div class="step-num">3</div>
+          <div class="step-txt">
+            Send the screenshot to WhatsApp:
+            <a href="https://wa.me/923114365314?text=Hello%2C%20I%20have%20paid%20for%20the%20Red%20Bull%20Ad%20Watching%20package.%20Please%20find%20my%20payment%20screenshot%20attached." target="_blank">
+              📱 0311 4365314
+            </a>
+          </div>
+        </div>
+        <div class="pay-step">
+          <div class="step-num">4</div>
+          <div class="step-txt">After admin verification, you will receive an activation code. Enter it below.</div>
+        </div>
+      </div>
+
+      <button class="wa-btn" onclick="openWhatsApp()">
+        📱 Send Screenshot on WhatsApp
+      </button>
+
+      <div class="divider">— Enter Admin Activation Code —</div>
+
+      <div class="admin-code-box">
+        <label>Activation Code (Provided by Admin)</label>
+        <div class="admin-code-row">
+          <input type="text" id="activationCode" placeholder="Enter code here..." maxlength="20">
+          <button onclick="activateAccount()">Activate</button>
+        </div>
+        <div class="err-msg" id="actErr"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════
+     SCREEN 4: DASHBOARD
+════════════════════════════════ -->
+<div class="screen" id="screenDashboard">
+  <div class="top-bar">
+    <div class="logo-sm">🐂 RED BULL</div>
+    <div class="user-info">Package: <span id="dashPkgName">Basic</span></div>
+    <button class="logout-btn" onclick="doLogout()">Logout</button>
+  </div>
+
+  <div class="dashboard-body">
+    <!-- Stats -->
+    <div class="dash-grid">
+      <div class="dash-stat earning" style="grid-column:1/-1;">
+        <div class="ds-lbl">💰 Total Balance (Earnings + Bonus)</div>
+        <div class="ds-val" id="statEarning" style="font-size:30px;">0 Rs</div>
+      </div>
+      <div class="dash-stat ads">
+        <div class="ds-lbl">Ads Today</div>
+        <div class="ds-val" id="statAds">0</div>
+      </div>
+      <div class="dash-stat pkg">
+        <div class="ds-lbl">Package</div>
+        <div class="ds-val" id="statPkg">Basic</div>
+      </div>
+    </div>
+
+
+
+
+
+    <!-- Bonus Section -->
+    <div class="bonus-section" id="bonusSection">
+      <div class="section-title"><span>Bonus</span> Code</div>
+      <p style="color:var(--muted); font-size:13px; margin-bottom:4px;">Have a bonus code? Enter it below to claim your reward.</p>
+      <div class="bonus-input-row">
+        <input type="text" id="bonusCodeInput" placeholder="Enter bonus code..." maxlength="20">
+        <button onclick="claimBonus()">Claim</button>
+      </div>
+      <div class="err-msg" id="bonusErr"></div>
+      <div class="suc-msg" id="bonusSuc"></div>
+    </div>
+
+        <!-- Video / Ad Section -->
+    <div class="video-section">
+      <div class="section-title"><span>Watch</span> Ads & Earn</div>
+
+      <div id="allAdsWatched" style="display:none; text-align:center; padding:30px 0;">
+        <div style="font-size:48px; margin-bottom:12px;">🎉</div>
+        <h3 style="font-family:'Bebas Neue'; font-size:28px; color:var(--success); letter-spacing:2px;">All Ads Completed!</h3>
+        <p style="color:var(--muted); margin-top:8px;">Ads will reset automatically in 24 hours.</p>
+        <div id="countdownTimer" style="margin-top:14px; font-family:'Orbitron'; font-size:22px; color:var(--gold); background:#0d0d0d; border:1px solid var(--border); border-radius:10px; padding:12px 20px; display:inline-block;">00:00:00</div>
+      </div>
+
+      <div id="adPlayerWrap">
+        <div class="video-container">
+          <div class="video-overlay" id="videoOverlay" onclick="startWatchingAd()">
+            <div class="play-icon">▶️</div>
+            <p>Click to Watch Ad <span id="adNumLabel">(Ad 1)</span></p>
+          </div>
+          <iframe id="ytFrame" src="" allowfullscreen allow="autoplay"></iframe>
+        </div>
+
+        <div class="timer-bar">
+          <span class="timer-lbl">Watch Time</span>
+          <div class="timer-progress"><div class="timer-fill" id="timerFill"></div></div>
+          <span class="timer-count" id="timerCount">--</span>
+        </div>
+
+        <div class="ad-progress">
+          <div style="font-size:13px; color:var(--muted);">Ad Progress</div>
+          <div class="ad-dots" id="adDots"></div>
+        </div>
+      </div>
+    </div>
+
+        <!-- Withdraw Section — only shown after all ads done -->
+    <div class="withdraw-section" id="withdrawSection" style="display:none;">
+      <div class="section-title"><span>Withdraw</span> Earnings</div>
+
+      <div id="withdrawLocked">
+        <div class="locked-overlay">
+          <div class="lock-icon">🔒</div>
+          <h3>Withdrawal Locked</h3>
+          <p>To unlock withdrawals, pay a one-time fee of <strong style="color:var(--gold)">1,150 Rs</strong> and enter the unlock code provided by admin.</p>
+        </div>
+        <div class="ep-pay-box">
+          <h4>💚 EasyPaisa Payment</h4>
+          <div class="ep-detail"><span class="ep-lbl">Number</span><span class="ep-val">0327 9554983</span></div>
+          <div class="ep-detail"><span class="ep-lbl">Name</span><span class="ep-val">Muhammed Daud Tariq</span></div>
+          <div class="ep-detail"><span class="ep-lbl">Fee</span><span class="ep-val" style="color:var(--gold); font-size:22px;">1,150 Rs</span></div>
+        </div>
+        <a href="https://wa.me/923114365314?text=Hello%2C%20I%20want%20to%20unlock%20withdrawal.%20Payment%20screenshot%20attached." target="_blank" style="text-decoration:none;">
+          <button class="wa-btn" style="margin-bottom:14px;">📱 Send Screenshot on WhatsApp</button>
+        </a>
+        <div class="withdraw-code-row">
+          <input type="text" id="wdUnlockCode" placeholder="Withdrawal unlock code..." maxlength="20">
+          <button onclick="unlockWithdraw()">Unlock</button>
+        </div>
+        <div class="err-msg" id="wdErr"></div>
+      </div>
+
+      <div class="withdraw-form" id="withdrawForm">
+        <div class="notice">
+          <strong>Minimum Withdrawal:</strong> 100 Rs &nbsp;|&nbsp; Processing Time: 10 minutes
+        </div>
+        <div class="form-group">
+          <label>Select Payment Method</label>
+          <select class="wd-select" id="wdMethod">
+            <option value="">-- Select Method --</option>
+            <option value="easypaisa">EasyPaisa</option>
+            <option value="jazzcash">JazzCash</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Account Number</label>
+          <input type="text" id="wdNumber" placeholder="03XX XXXXXXX" style="width:100%;background:#0d0d0d;border:1px solid var(--border);border-radius:8px;padding:12px 16px;color:var(--text);font-family:'Rajdhani';font-size:15px;outline:none;">
+        </div>
+        <div class="form-group">
+          <label>Account Name</label>
+          <input type="text" id="wdName" placeholder="Your Name" style="width:100%;background:#0d0d0d;border:1px solid var(--border);border-radius:8px;padding:12px 16px;color:var(--text);font-family:'Rajdhani';font-size:15px;outline:none;">
+        </div>
+        <div class="form-group">
+          <label>Withdrawal Amount (Rs)</label>
+          <input type="number" id="wdAmount" placeholder="Min 100 Rs" min="100" style="width:100%;background:#0d0d0d;border:1px solid var(--border);border-radius:8px;padding:12px 16px;color:var(--text);font-family:'Rajdhani';font-size:15px;outline:none;">
+        </div>
+        <button class="wd-btn" onclick="submitWithdraw()">Request Withdrawal →</button>
+        <div class="err-msg" id="wdFormErr"></div>
+
+        <div class="pending-box" id="pendingBox" style="display:none;margin-top:16px;">
+          <h4>⏳ Withdrawal Pending</h4>
+          <p>Your withdrawal request of <span id="pendingAmt">0</span> Rs is pending. Please wait 10 minutes.</p>
+        </div>
+
+        <div id="verifyMsgBox" style="display:none;margin-top:14px;background:linear-gradient(145deg,#1a0a00,#110800);border:1px solid #b45309;border-radius:12px;padding:16px 18px;">
+          <p style="color:#f59e0b;font-size:15px;line-height:1.8;font-family:'Rajdhani',sans-serif;font-weight:600;">
+            ⚠️ آپ کا اکاؤنٹ ویب سائٹ کے ساتھ ویریفائیڈ نہیں ہے۔ آپ کسی بھی شاپ پہ جا کے ویریفائی کروائیں یا ایڈمن سے کروائیں۔
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════
+     SUCCESS MODAL
+════════════════════════════════ -->
+<div class="modal-overlay" id="successModal">
+  <div class="modal-box">
+    <h3 id="modalTitle">✅ Success!</h3>
+    <p id="modalMsg">Your account has been activated.</p>
+    <button class="modal-close" onclick="closeModal()">Continue</button>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════
+// DATA STORE (localStorage)
+// ══════════════════════════════════
+const DB = {
+  get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set: (k,v) => localStorage.setItem(k, JSON.stringify(v)),
+  del: k => localStorage.removeItem(k)
+};
+
+// Admin codes for activation (package payment)
+const ADMIN_CODES = ['digital1122'];
+
+// Bonus codes: code -> amount
+const BONUS_CODES = {
+  'BONUS3K':  3000,
+  'BONUS5K':  5000,
+  'BONUS10K': 10000,
+  'BONUS15K': 15000,
+  'VIPBONUS': 7000
+};
+
+// Withdraw unlock codes
+const WITHDRAW_CODES = ['WDUNLOCK2024', 'RBWITHDRAW', 'UNLOCK1122'];
+
+// YouTube video IDs for each package
+const VIDEOS = {
+  basic: [
+    'svmmHtAy-Dg','svmmHtAy-Dg','svmmHtAy-Dg','svmmHtAy-Dg',
+    'svmmHtAy-Dg','svmmHtAy-Dg','svmmHtAy-Dg','svmmHtAy-Dg',
+    'svmmHtAy-Dg','svmmHtAy-Dg'
+  ],
+  standard: [
+    'svmmHtAy-Dg','svmmHtAy-Dg','svmmHtAy-Dg','svmmHtAy-Dg',
+    'svmmHtAy-Dg','svmmHtAy-Dg','svmmHtAy-Dg','svmmHtAy-Dg',
+    'svmmHtAy-Dg','svmmHtAy-Dg'
+  ],
+  premium: [
+    'svmmHtAy-Dg','svmmHtAy-Dg','svmmHtAy-Dg','svmmHtAy-Dg',
+    'svmmHtAy-Dg','svmmHtAy-Dg','svmmHtAy-Dg','svmmHtAy-Dg',
+    'svmmHtAy-Dg','svmmHtAy-Dg'
+  ]
+};
+
+// State
+let currentUser = null;
+let selectedPkg = null;
+let adTimer = null;
+let currentAdIndex = 0;
+let adWatching = false;
+
+// Device fingerprint (simple)
+function getDeviceId() {
+  let id = DB.get('__deviceId');
+  if (!id) {
+    id = 'dev_' + Math.random().toString(36).substr(2,12) + Date.now().toString(36);
+    DB.set('__deviceId', id);
+  }
+  return id;
+}
+
+// ══════════════════════════════════
+// INIT
+// ══════════════════════════════════
+window.onload = () => {
+  const session = DB.get('__session');
+  if (session) {
+    const users = DB.get('__users') || {};
+    const u = users[session];
+    if (u) {
+      currentUser = u;
+      if (u.activated) {
+        loadDashboard();
+      } else {
+        selectedPkg = u.pendingPkg;
+        showPaymentScreen();
+      }
+      return;
+    }
+  }
+  showScreen('screenAuth');
+};
+
+// ══════════════════════════════════
+// SCREEN ROUTING
+// ══════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ══════════════════════════════════
+// AUTH TAB
+// ══════════════════════════════════
+function switchTab(tab) {
+  document.getElementById('registerForm').style.display = tab==='register' ? 'block':'none';
+  document.getElementById('loginForm').style.display    = tab==='login'    ? 'block':'none';
+  document.getElementById('tabRegister').classList.toggle('active', tab==='register');
+  document.getElementById('tabLogin').classList.toggle('active', tab==='login');
+}
+
+// ══════════════════════════════════
+// REGISTER
+// ══════════════════════════════════
+function doRegister() {
+  const email = document.getElementById('regEmail').value.trim().toLowerCase();
+  const pass  = document.getElementById('regPass').value;
+  const conf  = document.getElementById('regPassConf').value;
+  const errEl = document.getElementById('regErr');
+  const sucEl = document.getElementById('regSuc');
+  errEl.style.display='none'; sucEl.style.display='none';
+
+  if (!email || !pass || !conf) { showErr(errEl,'Please fill all fields.'); return; }
+  if (!email.includes('@')) { showErr(errEl,'Enter a valid Gmail address.'); return; }
+  if (pass.length < 6) { showErr(errEl,'Password must be at least 6 characters.'); return; }
+  if (pass !== conf) { showErr(errEl,'Passwords do not match.'); return; }
+
+  const ADMIN_EMAIL = 'mt059978@gmail.com';
+  const isAdmin = (email === ADMIN_EMAIL);
+
+  const deviceId = getDeviceId();
+  const deviceMap = DB.get('__deviceMap') || {};
+  if (!isAdmin && deviceMap[deviceId]) { showErr(errEl,'An account already exists on this device.'); return; }
+
+  const users = DB.get('__users') || {};
+  if (!isAdmin && users[email]) { showErr(errEl,'This email is already registered.'); return; }
+
+  // Admin: unique key per registration so test accounts don't overwrite each other
+  const userKey = isAdmin ? (email + '_' + Date.now()) : email;
+  const fakeDevice = isAdmin ? ('admin_' + Date.now()) : deviceId;
+  users[userKey] = { email, pass, activated:false, pkg:null, pendingPkg:null, earnings:0, bonus:0, adsToday:0, lastAdDate:'', withdrawUnlocked:false, usedBonusCodes:[], deviceId:fakeDevice, userKey };
+  if (!isAdmin) deviceMap[deviceId] = email;
+  DB.set('__users', users);
+  DB.set('__deviceMap', deviceMap);
+  if (isAdmin) DB.set('__pendingKey', userKey);
+
+  sucEl.textContent='Account created! Please login.';
+  sucEl.style.display='block';
+  setTimeout(()=>switchTab('login'),1500);
+}
+
+// ══════════════════════════════════
+// LOGIN
+// ══════════════════════════════════
+function doLogin() {
+  const email = document.getElementById('logEmail').value.trim().toLowerCase();
+  const pass  = document.getElementById('logPass').value;
+  const errEl = document.getElementById('logErr');
+  errEl.style.display='none';
+
+  if (!email || !pass) { showErr(errEl,'Please fill all fields.'); return; }
+
+  const users = DB.get('__users') || {};
+
+  // Admin: find by pending key or latest matching entry
+  let u = null;
+  let sessionKey = email;
+  const pendingKey = DB.get('__pendingKey');
+  if (pendingKey && pendingKey.startsWith(email + '_')) {
+    u = users[pendingKey];
+    sessionKey = pendingKey;
+    DB.del('__pendingKey');
+  }
+  if (!u) {
+    u = users[email];
+    sessionKey = email;
+  }
+
+  if (!u) { showErr(errEl,'No account found with this email.'); return; }
+  if (u.pass !== pass) { showErr(errEl,'Incorrect password.'); return; }
+
+  currentUser = u;
+  DB.set('__session', sessionKey);
+
+  if (u.activated) {
+    loadDashboard();
+  } else {
+    selectedPkg = u.pendingPkg;
+    if (!selectedPkg) {
+      document.getElementById('pkgUserName').textContent = email.split('@')[0];
+      showScreen('screenPackages');
+    } else {
+      showPaymentScreen();
+    }
+  }
+}
+
+// ══════════════════════════════════
+// LOGOUT
+// ══════════════════════════════════
+function doLogout() {
+  DB.del('__session');
+  currentUser = null;
+  clearInterval(adTimer);
+  clearInterval(countdownInterval);
+  showScreen('screenAuth');
+}
+
+// ══════════════════════════════════
+// SELECT PACKAGE
+// ══════════════════════════════════
+function selectPackage(name, fee, ads, perAd, vidTime) {
+  selectedPkg = { name, fee, ads, perAd, vidTime };
+  // Save pending pkg to user
+  const users = DB.get('__users') || {};
+  const key = currentUser.userKey || currentUser.email;
+  if (users[key]) {
+    users[key].pendingPkg = selectedPkg;
+    DB.set('__users', users);
+  }
+  currentUser.pendingPkg = selectedPkg;
+  showPaymentScreen();
+}
+
+function showPaymentScreen() {
+  if (!selectedPkg) { showScreen('screenPackages'); return; }
+  document.getElementById('payPkgInfo').textContent =
+    `Selected: ${capitalize(selectedPkg.name)} Package — Fee: ${selectedPkg.fee.toLocaleString()} Rs`;
+  document.getElementById('payAmount').textContent = selectedPkg.fee.toLocaleString() + ' Rs';
+  showScreen('screenPayment');
+}
+
+// ══════════════════════════════════
+// ACTIVATE ACCOUNT
+// ══════════════════════════════════
+function activateAccount() {
+  const code = document.getElementById('activationCode').value.trim();
+  const errEl = document.getElementById('actErr');
+  errEl.style.display='none';
+
+  if (!code) { showErr(errEl,'Please enter the activation code.'); return; }
+  if (!ADMIN_CODES.includes(code)) { showErr(errEl,'Invalid activation code. Contact admin on WhatsApp.'); return; }
+
+  const users = DB.get('__users') || {};
+  const key = currentUser.userKey || currentUser.email;
+  const u = users[key];
+  u.activated = true;
+  u.pkg = selectedPkg;
+  u.pendingPkg = null;
+  u.earnings = 0;
+  u.bonus = 0;
+  u.adsToday = 0;
+  u.lastResetTime = Date.now();
+  u.withdrawUnlocked = false;
+  u.usedBonusCodes = u.usedBonusCodes || [];
+  u.bonusClaimed = false;
+  DB.set('__users', users);
+  currentUser = u;
+
+  showModal('🎉 Account Activated!', `Your ${capitalize(u.pkg.name)} package is now active. Start watching ads and earning!`);
+}
+
+function closeModal() {
+  document.getElementById('successModal').classList.remove('active');
+  if (currentUser && currentUser.activated) loadDashboard();
+}
+
+// ══════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════
+let countdownInterval = null;
+
+function loadDashboard() {
+  // Refresh user from storage
+  const users = DB.get('__users') || {};
+  const key = currentUser.userKey || currentUser.email;
+  currentUser = users[key];
+
+  const now = Date.now();
+  const twentyFourHours = 24 * 60 * 60 * 1000;
+
+  // First time ever — set reset time now
+  if (!currentUser.lastResetTime) {
+    currentUser.lastResetTime = now;
+    currentUser.adsToday = 0;
+    saveUser();
+  }
+
+  // Check if 24 hours passed
+  const timeSinceReset = now - currentUser.lastResetTime;
+  if (timeSinceReset >= twentyFourHours) {
+    currentUser.adsToday = 0;
+    currentUser.lastResetTime = now;
+    saveUser();
+  }
+
+  updateDashStats();
+  buildAdDots();
+  updateAdPlayer();
+  startCountdownTicker();
+
+  // Hide bonus section if already claimed
+  if (currentUser.bonusClaimed) {
+    document.getElementById('bonusSection').style.display = 'none';
+  } else {
+    document.getElementById('bonusSection').style.display = 'block';
+  }
+
+  document.getElementById('dashPkgName').textContent = capitalize(currentUser.pkg.name);
+  document.getElementById('statPkg').textContent = capitalize(currentUser.pkg.name);
+  showScreen('screenDashboard');
+}
+
+function startCountdownTicker() {
+  clearInterval(countdownInterval);
+  countdownInterval = setInterval(() => {
+    const now = Date.now();
+    const lastReset = currentUser.lastResetTime || now;
+    const twentyFourHours = 24 * 60 * 60 * 1000;
+    const remaining = twentyFourHours - (now - lastReset);
+
+    if (remaining <= 0) {
+      // Time to reset — ads restart, balance keeps adding
+      clearInterval(countdownInterval);
+      currentUser.adsToday = 0;
+      currentUser.lastResetTime = Date.now();
+      saveUser();
+      updateDashStats();
+      buildAdDots();
+      updateAdPlayer();
+      startCountdownTicker();
+      return;
+    }
+
+    const h = Math.floor(remaining / 3600000);
+    const m = Math.floor((remaining % 3600000) / 60000);
+    const s = Math.floor((remaining % 60000) / 1000);
+    const el = document.getElementById('countdownTimer');
+    if (el) el.textContent = `Next Ads in: ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }, 1000);
+}
+
+function updateDashStats() {
+  const total = (currentUser.earnings || 0) + (currentUser.bonus || 0);
+  document.getElementById('statEarning').textContent = total.toLocaleString() + ' Rs';
+  document.getElementById('statAds').textContent     = currentUser.adsToday + ' / ' + currentUser.pkg.ads;
+}
+
+function buildAdDots() {
+  const dots = document.getElementById('adDots');
+  dots.innerHTML = '';
+  for (let i=0; i<currentUser.pkg.ads; i++) {
+    const d = document.createElement('div');
+    d.className = 'ad-dot' + (i < currentUser.adsToday ? ' done' : (i===currentUser.adsToday ? ' active' : ''));
+    dots.appendChild(d);
+  }
+}
+
+function updateAdPlayer() {
+  currentAdIndex = currentUser.adsToday;
+  const allDone = currentAdIndex >= currentUser.pkg.ads;
+  document.getElementById('allAdsWatched').style.display = allDone ? 'block':'none';
+  document.getElementById('adPlayerWrap').style.display  = allDone ? 'none':'block';
+
+  // Show withdraw section ONLY after all ads are watched
+  const wdSection = document.getElementById('withdrawSection');
+  if (allDone) {
+    wdSection.style.display = 'block';
+    if (currentUser.withdrawUnlocked) {
+      document.getElementById('withdrawLocked').style.display='none';
+      document.getElementById('withdrawForm').classList.add('active');
+    } else {
+      document.getElementById('withdrawLocked').style.display='block';
+      document.getElementById('withdrawForm').classList.remove('active');
+    }
+  } else {
+    wdSection.style.display = 'none';
+  }
+
+  if (!allDone) {
+    const vids = VIDEOS[currentUser.pkg.name] || VIDEOS['basic'];
+    const vid = vids[currentAdIndex % vids.length];
+    document.getElementById('ytFrame').src = `https://www.youtube.com/embed/${vid}?autoplay=0&mute=1&rel=0`;
+    document.getElementById('adNumLabel').textContent = `(Ad ${currentAdIndex+1})`;
+    document.getElementById('videoOverlay').classList.remove('hidden');
+    document.getElementById('timerFill').style.width = '0%';
+    document.getElementById('timerCount').textContent = '--';
+    adWatching = false;
+  }
+}
+
+function startWatchingAd() {
+  if (adWatching) return;
+  adWatching = true;
+  document.getElementById('videoOverlay').classList.add('hidden');
+
+  // Force autoplay iframe
+  const vids = VIDEOS[currentUser.pkg.name] || VIDEOS['basic'];
+  const vid = vids[currentAdIndex % vids.length];
+  document.getElementById('ytFrame').src = `https://www.youtube.com/embed/${vid}?autoplay=1&mute=1&rel=0`;
+
+  const duration = currentUser.pkg.vidTime;
+  let elapsed = 0;
+  clearInterval(adTimer);
+  adTimer = setInterval(() => {
+    elapsed++;
+    const pct = (elapsed / duration) * 100;
+    document.getElementById('timerFill').style.width = pct + '%';
+    document.getElementById('timerCount').textContent = (duration - elapsed) + 's';
+
+    if (elapsed >= duration) {
+      clearInterval(adTimer);
+      adWatched();
+    }
+  }, 1000);
+}
+
+function adWatched() {
+  adWatching = false;
+  currentUser.earnings += currentUser.pkg.perAd;
+  currentUser.adsToday++;
+  saveUser();
+  updateDashStats();
+  buildAdDots();
+
+  // Show earn toast
+  document.getElementById('earnAmt').textContent = currentUser.pkg.perAd.toLocaleString();
+  const toast = document.getElementById('earnToast');
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2500);
+
+  setTimeout(() => updateAdPlayer(), 800);
+}
+
+// ══════════════════════════════════
+// BONUS
+// ══════════════════════════════════
+function claimBonus() {
+  const code = document.getElementById('bonusCodeInput').value.trim().toUpperCase();
+  const errEl = document.getElementById('bonusErr');
+  const sucEl = document.getElementById('bonusSuc');
+  errEl.style.display='none'; sucEl.style.display='none';
+
+  if (!code) { showErr(errEl,'Enter a bonus code.'); return; }
+
+  if (!BONUS_CODES[code]) { showErr(errEl,'Invalid bonus code.'); return; }
+  if ((currentUser.usedBonusCodes||[]).includes(code)) { showErr(errEl,'This code has already been used.'); return; }
+
+  const amt = BONUS_CODES[code];
+  currentUser.bonus += amt;
+  currentUser.usedBonusCodes = currentUser.usedBonusCodes || [];
+  currentUser.usedBonusCodes.push(code);
+  currentUser.bonusClaimed = true; // permanent flag
+  saveUser();
+  updateDashStats();
+
+  sucEl.textContent = `🎉 Bonus of ${amt.toLocaleString()} Rs added to your account!`;
+  sucEl.style.display = 'block';
+  document.getElementById('bonusCodeInput').value = '';
+
+  // Hide bonus section forever after 2 seconds
+  setTimeout(() => {
+    document.getElementById('bonusSection').style.display = 'none';
+  }, 2000);
+}
+
+// ══════════════════════════════════
+// WITHDRAW UNLOCK
+// ══════════════════════════════════
+function unlockWithdraw() {
+  const code = document.getElementById('wdUnlockCode').value.trim().toUpperCase();
+  const errEl = document.getElementById('wdErr');
+  errEl.style.display='none';
+
+  if (!code) { showErr(errEl,'Enter unlock code.'); return; }
+  if (!WITHDRAW_CODES.includes(code)) { showErr(errEl,'Invalid unlock code. Contact admin on WhatsApp.'); return; }
+
+  currentUser.withdrawUnlocked = true;
+  saveUser();
+
+  document.getElementById('withdrawLocked').style.display='none';
+  document.getElementById('withdrawForm').classList.add('active');
+  showModal('🔓 Withdrawal Unlocked!', 'You can now withdraw your earnings. Minimum withdrawal is 100 Rs.');
+}
+
+// ══════════════════════════════════
+// SUBMIT WITHDRAWAL
+// ══════════════════════════════════
+function submitWithdraw() {
+  const method = document.getElementById('wdMethod').value;
+  const number = document.getElementById('wdNumber').value.trim();
+  const name   = document.getElementById('wdName').value.trim();
+  const amt    = parseFloat(document.getElementById('wdAmount').value);
+  const errEl  = document.getElementById('wdFormErr');
+  errEl.style.display='none';
+  document.getElementById('pendingBox').style.display='none';
+  document.getElementById('verifyMsgBox').style.display='none';
+
+  if (!method)         { showErr(errEl,'Select a payment method.'); return; }
+  if (!number)         { showErr(errEl,'Enter account number.'); return; }
+  if (!name)           { showErr(errEl,'Enter account name.'); return; }
+  if (!amt || amt<100) { showErr(errEl,'Minimum withdrawal amount is 100 Rs.'); return; }
+
+  const total = (currentUser.earnings || 0) + (currentUser.bonus || 0);
+  if (amt > total) { showErr(errEl, `Insufficient balance. Your balance is ${total.toLocaleString()} Rs.`); return; }
+
+  // Foran balance deduct karo
+  let remaining = amt;
+  if (currentUser.earnings >= remaining) {
+    currentUser.earnings -= remaining;
+    remaining = 0;
+  } else {
+    remaining -= currentUser.earnings;
+    currentUser.earnings = 0;
+    currentUser.bonus = Math.max(0, currentUser.bonus - remaining);
+  }
+  saveUser();
+  updateDashStats();
+
+  document.getElementById('pendingAmt').textContent = amt.toLocaleString();
+  document.getElementById('pendingBox').style.display='block';
+  document.getElementById('wdAmount').value='';
+
+  // 10 minute baad balance wapas karo + urdu message dikhao
+  setTimeout(() => {
+    document.getElementById('pendingBox').style.display='none';
+
+    // Balance wapas add karo
+    currentUser.earnings += amt;
+    saveUser();
+    updateDashStats();
+
+    // Urdu message dikhao
+    document.getElementById('verifyMsgBox').style.display='block';
+  }, 10 * 60 * 1000); // 10 mins
+}
+
+// ══════════════════════════════════
+// HELPERS
+// ══════════════════════════════════
+function saveUser() {
+  const users = DB.get('__users') || {};
+  const key = currentUser.userKey || currentUser.email;
+  users[key] = currentUser;
+  DB.set('__users', users);
+}
+function showErr(el, msg) { el.textContent=msg; el.style.display='block'; }
+function capitalize(s) { return s ? s.charAt(0).toUpperCase()+s.slice(1) : ''; }
+function copyText(txt) {
+  navigator.clipboard.writeText(txt).then(()=>{ alert('Copied: '+txt); }).catch(()=>{ alert('Copy: '+txt); });
+}
+function openWhatsApp() {
+  const msg = selectedPkg
+    ? `Hello, I have paid ${selectedPkg.fee} Rs for the ${capitalize(selectedPkg.name)} Package on Red Bull Ad Watching Platform. Please find my payment screenshot attached.`
+    : `Hello, I have made a payment on Red Bull Ad Watching Platform. Please find my screenshot attached.`;
+  window.open('https://wa.me/923114365314?text='+encodeURIComponent(msg),'_blank');
+}
+function showModal(title, msg) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalMsg').textContent = msg;
+  document.getElementById('successModal').classList.add('active');
+}
+</script>
+</body>
+</html>
